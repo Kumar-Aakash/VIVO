@@ -64,7 +64,18 @@ public class PersonPublicationCountQueryRunner implements QueryRunner<Set<Activi
 
 	}
 
-	private String getSparqlConstruct(String queryURI) {
+	/**
+	 * Authorships checked in "Manage publications" carry core:hideFromDisplay "true"
+	 * and are removed from the profile list. The sparkline reads this construct, so
+	 * those authorships have to be left out here as well.
+	 */
+	static final String EXCLUDE_HIDDEN_AUTHORSHIP =
+			"    FILTER NOT EXISTS {\n"
+			+ "        ?authorshipNode core:hideFromDisplay ?hideThis .\n"
+			+ "        FILTER (STR(?hideThis) = \"true\")\n"
+			+ "    }\n";
+
+	String getSparqlConstruct(String queryURI) {
 		String sparqlQuery = QueryConstants.getSparqlPrefixQuery()
 				+ "CONSTRUCT \n"
 				+ "{\n"
@@ -84,6 +95,7 @@ public class PersonPublicationCountQueryRunner implements QueryRunner<Set<Activi
 				+ "	   ?document rdf:type bibo:Document ; \n"
 				+ "              rdfs:label ?documentLabel ;\n"
 				+ "              vitro:mostSpecificType ?publicationType .\n"
+				+ EXCLUDE_HIDDEN_AUTHORSHIP
 				+ "    } UNION {\n"
 				+ "    <" + queryURI + "> rdf:type foaf:Person ;\n"
 				+ "                       core:relatedBy ?authorshipNode .  \n"
@@ -92,6 +104,7 @@ public class PersonPublicationCountQueryRunner implements QueryRunner<Set<Activi
 				+ "	   ?document rdf:type bibo:Document . \n"
 				+ "    ?document core:dateTimeValue ?dateTimeValue . \n"
 				+ "    ?dateTimeValue core:dateTime ?publicationDate .\n"
+				+ EXCLUDE_HIDDEN_AUTHORSHIP
 				+ "    }\n"
 				+ "}\n";
 
