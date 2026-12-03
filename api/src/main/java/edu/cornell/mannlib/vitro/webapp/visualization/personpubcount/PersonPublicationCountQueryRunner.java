@@ -65,17 +65,17 @@ public class PersonPublicationCountQueryRunner implements QueryRunner<Set<Activi
 	}
 
 	/**
-	 * Authorships checked in "Manage publications" carry core:hideFromDisplay "true"
-	 * and are removed from the profile list. The sparkline reads this construct, so
-	 * those authorships have to be left out here as well.
+	 * The profile list drops an authorship when hideFromDisplay has any non-empty
+	 * value. Manage publications writes the plain literal "true". The sparkline
+	 * is built from this construct, so the same authorships have to be left out.
 	 */
-	static final String EXCLUDE_HIDDEN_AUTHORSHIP =
+	private static final String EXCLUDE_HIDDEN_AUTHORSHIP =
 			"    FILTER NOT EXISTS {\n"
 			+ "        ?authorshipNode core:hideFromDisplay ?hideThis .\n"
-			+ "        FILTER (STR(?hideThis) = \"true\")\n"
+			+ "        FILTER (STR(?hideThis) != \"\")\n"
 			+ "    }\n";
 
-	String getSparqlConstruct(String queryURI) {
+	private String getSparqlConstruct(String queryURI) {
 		String sparqlQuery = QueryConstants.getSparqlPrefixQuery()
 				+ "CONSTRUCT \n"
 				+ "{\n"
@@ -160,7 +160,9 @@ public class PersonPublicationCountQueryRunner implements QueryRunner<Set<Activi
 				consumer.processResultSet(qe.execSelect());
 
 				Statement authorLabel = model.getProperty(ResourceFactory.createResource(this.personURI), RDFS.label);
-				authorName = authorLabel.getObject().asLiteral().getString();
+				if (authorLabel != null && authorLabel.getObject().isLiteral()) {
+					authorName = authorLabel.getObject().asLiteral().getString();
+				}
 			} finally {
 				qe.close();
 			}
